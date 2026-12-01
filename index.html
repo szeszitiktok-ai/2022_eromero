@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Skills Junior 2022 – Erőmérő Teszt</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Arial,sans-serif;background:#f0f4f8;color:#222;min-height:100vh}
+.top-bar{background:#0f1e3d;color:#fff;padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.top-bar h1{font-size:1.1rem;font-weight:700;letter-spacing:.3px}
+.top-bar .badge{background:#1a3a6b;border-radius:20px;padding:4px 14px;font-size:.85rem;color:#a8c4f0}
+.wrap{max-width:780px;margin:0 auto;padding:24px 16px}
+.score-row{display:flex;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.pill{border-radius:20px;padding:6px 18px;font-size:.92rem;font-weight:600}
+.pill-ok{background:#d4edda;color:#1a5c2a}
+.pill-err{background:#f8d7da;color:#7a1a1a}
+.pill-tot{background:#e2e8f0;color:#2d3748}
+.progress-wrap{background:#dde3ec;border-radius:8px;height:10px;margin-bottom:22px;overflow:hidden}
+.progress-bar{background:#3a6fd8;height:100%;border-radius:8px;transition:width .4s}
+.card{background:#fff;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.08);padding:22px 24px;margin-bottom:20px}
+.qnum{display:inline-block;background:#0f1e3d;color:#fff;border-radius:50%;width:30px;height:30px;line-height:30px;text-align:center;font-size:.85rem;font-weight:700;margin-bottom:10px}
+.qtext{font-size:1rem;line-height:1.6;margin-bottom:12px;font-weight:500}
+.qcode{background:#1e1e2e;color:#cdd6f4;border-radius:8px;padding:12px 16px;font-family:monospace;font-size:.88rem;white-space:pre;overflow-x:auto;margin-bottom:12px;line-height:1.5}
+.opt{display:block;width:100%;text-align:left;border:2px solid #d0d7e2;border-radius:8px;padding:10px 16px;margin-bottom:8px;cursor:pointer;background:#fff;font-size:.93rem;transition:background .15s,border-color .15s;font-family:inherit}
+.opt:hover:not(:disabled){background:#f0f4ff;border-color:#3a6fd8}
+.opt.correct{background:#d4edda!important;border-color:#3a9e5f!important;color:#1a5c2a!important;font-weight:600}
+.opt.wrong{background:#f8d7da!important;border-color:#d9534f!important;color:#7a1a1a!important}
+.opt:disabled{cursor:default}
+.exp-box{background:#f8f9fb;border-left:4px solid #3a6fd8;border-radius:0 8px 8px 0;padding:12px 16px;margin-top:12px;font-size:.92rem;line-height:1.6;display:none}
+.exp-box.show{display:block}
+.exp-ok{color:#1a5c2a;font-weight:600}
+.exp-err{color:#7a1a1a;font-weight:600}
+.img-note{background:#fff8e1;border-left:4px solid #f0a500;border-radius:0 8px 8px 0;padding:8px 14px;margin:0 0 12px;font-size:.9rem;color:#7a5500;font-weight:500}
+.chk-btn{background:#3a6fd8;color:#fff;border:none;border-radius:8px;padding:10px 24px;cursor:pointer;font-size:.95rem;font-weight:600;margin-top:8px;transition:background .15s;font-family:inherit}
+.chk-btn:hover{background:#2a5fc8}
+.chk-btn:disabled{background:#aaa;cursor:default}
+.fill-inp{border:2px solid #d0d7e2;border-radius:8px;padding:8px 14px;font-size:.95rem;width:100%;margin-bottom:8px;font-family:inherit}
+.fill-inp.correct{background:#d4edda;border-color:#3a9e5f;color:#1a5c2a;font-weight:600}
+.fill-inp.wrong{background:#f8d7da;border-color:#d9534f;color:#7a1a1a}
+.result-div{background:#fff;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.08);padding:32px;text-align:center;display:none}
+.result-div h2{font-size:1.5rem;margin-bottom:12px;color:#0f1e3d}
+.result-div .big-score{font-size:3rem;font-weight:700;color:#3a6fd8;margin:16px 0}
+.restart-btn{background:#0f1e3d;color:#fff;border:none;border-radius:8px;padding:12px 32px;cursor:pointer;font-size:1rem;font-weight:600;margin-top:16px;transition:background .15s;font-family:inherit}
+.restart-btn:hover{background:#1a3a6b}
+</style>
+</head>
+<body>
+<div class="top-bar">
+  <h1>Skills Junior 2022 – Webfejlesztő</h1>
+  <span class="badge">Erőmérő Teszt · 18 kérdés</span>
+</div>
+<div class="wrap">
+  <div class="score-row">
+    <span class="pill pill-ok" id="scoreOk">✔ Helyes: 0</span>
+    <span class="pill pill-err" id="scoreErr">✘ Helytelen: 0</span>
+    <span class="pill pill-tot" id="scoreTot">Megválaszolt: 0 / 18</span>
+  </div>
+  <div class="progress-wrap"><div class="progress-bar" id="progBar" style="width:0%"></div></div>
+  <div id="qlist"></div>
+  <div class="result-div" id="resultDiv">
+    <h2>Teszt befejezve!</h2>
+    <div class="big-score" id="finalScore">0/18</div>
+    <p id="finalMsg"></p>
+    <button class="restart-btn" onclick="restart()">Újrakezdés</button>
+  </div>
+</div>
+<script>
+var QS = [
+  {
+    type:'fill',
+    q:'1. Az oldalon két tárolóelem található – egymásba ágyazva.\n\nA div elemek betűméretét szeretnénk beállítani 1.5em nagyságúra, amit a div{font-size: 1.5em;} beállítással tennénk.\n\nSzámold ki, hogy hány pixel nagyságú lesz a belső tárolóelem betűmérete! Csak a számot kell megadnod válaszként.\n\nCSS:\nhtml { font-size: 24px; }\n#kulso { ... }\n#belso { ... }\n#kulso,#belso { padding: 5px; }',
+    blanks:['Válasz (csak a szám, pixel nélkül):'],
+    correctFill:['54'],
+    exp:'A <strong>helyes válasz: 54</strong>. Az em relatív egység, a szülőelem betűméretéhez viszonyít. <ol style="margin-top:6px;padding-left:18px"><li>html: <code>font-size: 24px</code></li><li>Külső div: <code>1.5em × 24px = 36px</code></li><li>Belső div: <code>1.5em × 36px = 54px</code></li></ol> Az em értéke mindig az aktuális szülő betűméretéhez képest számítódik, ezért egymásba ágyazott elemeknél "halmozódik".'
+  },
+  {
+    type:'multi',
+    q:'2. Válaszd ki a felsorolt HTML elemek közül azokat, amelyek teljes szélességben lefoglalja a rendelkezésre álló területet, azaz más elem alapesetben nem kerül mellé.',
+    opts:['hr','table','a','li','sub'],
+    correct:[0,1,3],
+    exp:'A helyes válaszok: <strong>a) hr</strong>, <strong>b) table</strong>, <strong>d) li</strong>. Ezek alapértelmezetten blokk szintű (<code>display: block</code> vagy blokk-szerű) elemek, amelyek teljes sorszélességet foglalnak el. Az <code>&lt;a&gt;</code> és <code>&lt;sub&gt;</code> inline elemek, melyek csak annyi helyet foglalnak el, amennyi tartalmuk szélességéhez szükséges.',
+    expWrong:{
+      2:'Az <code>&lt;a&gt;</code> (hivatkozás) inline elem – a szövegen belül helyezkedik el, nem foglalja el a teljes sort.',
+      4:'A <code>&lt;sub&gt;</code> (alsó index) szintén inline elem.'
+    }
+  },
+  {
+    type:'single',
+    q:'3. Melyik nem szemantikus tárolóelem?',
+    opts:['article','nav','header','footer','div','section'],
+    correct:4,
+    exp:'A <strong>helyes válasz: e) div</strong>. A <code>&lt;div&gt;</code> egy általános, nem szemantikus (jelentés nélküli) tárolóelem – nem hordoz semmilyen tartalmi vagy strukturális jelentést. Az összes többi felsorolt elem szemantikus: <code>&lt;article&gt;</code> (önálló tartalom), <code>&lt;nav&gt;</code> (navigáció), <code>&lt;header&gt;</code> (fejléc), <code>&lt;footer&gt;</code> (lábléc), <code>&lt;section&gt;</code> (szakasz) – mindegyik leírja az általa tartalmazott elem szerepét.',
+    expWrong:{
+      0:'Az article szemantikus elem: önálló, újrafelhasználható tartalmat jelöl (pl. blogbejegyzés).',
+      1:'A nav szemantikus elem: navigációs linkek csoportját jelöli.',
+      2:'A header szemantikus elem: bevezető tartalmat, fejlécet jelöl.',
+      3:'A footer szemantikus elem: lábléc tartalmat jelöl.',
+      5:'A section szemantikus elem: tematikus szakaszt jelöl a dokumentumban.'
+    }
+  },
+  {
+    type:'single',
+    q:'4. Az oldalon a főcím és a bekezdés közé egy képet illesztettünk be.\n\nMelyik CSS beállítást kell alkalmaznod a képre, hogy az \'A\' képen látható kiindulási állapotból a \'B\' képen látható eredményt kapd?\n⚠️ A kérdést lásd az eredeti feladatlapban!',
+    opts:[
+      'position: left;',
+      'text-align: left;',
+      'display: left;',
+      'float: left;'
+    ],
+    correct:3,
+    exp:'A <strong>helyes válasz: d) float: left;</strong> A <code>float: left</code> hatására a kép balra "úszik", és a szöveges tartalom (bekezdés) köré folyik, mint egy újságban. Az \'A\' képen a kép teljes szélességben van, a bekezdés alatta van. A \'B\' képen a kép balra van igazítva és a szöveg mellé folyik jobbra.',
+    expWrong:{
+      0:'A <code>position: left</code> érvénytelen CSS – a position tulajdonság értékei: static, relative, absolute, fixed, sticky.',
+      1:'A <code>text-align: left</code> a szöveg igazítását állítja, nem a kép elrendezését a szöveghez képest.',
+      2:'A <code>display: left</code> érvénytelen CSS – a display nem vesz fel "left" értéket.'
+    }
+  },
+  {
+    type:'single',
+    q:'5. A főcím és a bekezdés közé beillesztettünk egy képet és balra igazítottuk. Az \'A\' képen láthatod, hogy sajnos az alcím is felcsúszott a kép jobb oldalára.\n\nMelyik CSS beállítást helyeznéd el az alcímre, hogy a \'B\' képen látható eredményt érd el?\n⚠️ A kérdést lásd az eredeti feladatlapban!',
+    opts:[
+      'overflow: hidden;',
+      'display: block;',
+      'position: fixed;',
+      'clear: right;',
+      'clear: both;',
+      'float: none;'
+    ],
+    correct:4,
+    exp:'A <strong>helyes válasz: e) clear: both;</strong> A <code>clear: both</code> hatására az alcím nem folyik a float-olt kép mellé, hanem a kép alá kerül – mindkét oldalon (bal és jobb) "törli" a float hatást. Ez a legjobb megoldás, mert függetlenül a float irányától mindig biztonságosan a kép alá helyezi az elemet.',
+    expWrong:{
+      0:'Az <code>overflow: hidden</code> az elemet a float-olt elem mellé "blokkosítja", de az alcím még mindig mellette lehetne.',
+      1:'A <code>display: block</code> önmagában nem törli a float hatást – az alcím még mindig felúszik.',
+      2:'A <code>position: fixed</code> a nézőablakhoz rögzítené az elemet, ami teljesen más viselkedést okozna.',
+      3:'A <code>clear: right</code> csak a jobbra float-olt elemeket törli – ha balra float-olt a kép, ez nem segít.',
+      5:'A <code>float: none</code> az alcím saját float értékét állítja vissza alapra, de önmagában nem törli a szülőelemek float hatását.'
+    }
+  },
+  {
+    type:'single',
+    q:'6. Az oldalon elhelyeztünk egy content azonosítójú tárolóelemet. A tárolóelembe elhelyeztünk két 100x100-as méretű dobozt.\n\nHova kerülne a második (a box02 azonosítójú) doboz, ha a következő három CSS tulajdonsággal bővítenénk a box02 azonosítókijelölő formázási szabályait?\n\nposition: absolute;\nbottom: 0px;\nright: 0px;\n\n(A szülő #content elem: position: relative; width: 300px; height: 400px;)\n⚠️ A kérdést lásd az eredeti feladatlapban!',
+    opts:[
+      'A böngésző ablak bal alsó sarkába kerülne.',
+      'A szürke tárolóelem jobb alsó sarkába kerülne.',
+      'A böngésző ablak jobb alsó sarkába kerülne.',
+      'A böngésző ablak jobb felső sarkába kerülne.',
+      'Nem változik a helye.',
+      'A szürke tárolóelem bal felső sarkába kerülne.',
+      'A szürke tárolóelem jobb felső sarkába kerülne.',
+      'A szürke tárolóelem bal alsó sarkába kerülne.'
+    ],
+    correct:1,
+    exp:'A <strong>helyes válasz: b) A szürke tárolóelem jobb alsó sarkába kerülne.</strong> A <code>position: absolute</code> esetén az elem a legközelebbi <code>position: relative/absolute/fixed/sticky</code> szülőhöz pozicionálódik. A <code>#content</code> szülőn be van állítva <code>position: relative</code>, ezért a <code>bottom: 0; right: 0;</code> a szürke tartalmazó div jobb alsó sarkát jelenti.',
+    expWrong:{
+      0:'Ha a szülőn nem lenne position:relative, akkor a viewport-hoz pozicionálódna – de itt van, ezért a szülő sarkába kerül.',
+      2:'A böngésző ablakhoz csak akkor pozicionálódna, ha nem lenne position:relative szülő, vagy position:fixed lenne.',
+      3:'A right:0 jobb oldalt, bottom:0 alját jelenti – nem a jobb felső sarokba kerül.',
+      4:'Ha nem lenne position megadva, nem változna a helye, de position:absolute-tal változik.',
+      5:'A bottom:0 + right:0 a jobb alsó sarkot jelenti, nem bal felsőt.',
+      6:'A bottom:0 alját jelenti, nem a tetejét.',
+      7:'A right:0 jobb oldalt jelenti, nem bal oldalt.'
+    }
+  },
+  {
+    type:'single',
+    q:'7. Melyik a legerősebb selector, azaz melyik selectornak a legnagyobb a specifikussága (specificity értéke)?',
+    opts:[
+      'p.highlights{}',
+      'div p{}',
+      'div#content .highlights{}',
+      'div#content p{}',
+      'div#content p.highlights{}'
+    ],
+    correct:4,
+    exp:'A <strong>helyes válasz: e) div#content p.highlights{}</strong>. A CSS specifikusság kiszámítása: id=100 pont, class/pseudo-class=10 pont, elem=1 pont.<ul style="margin-top:6px;padding-left:18px"><li>a) p.highlights{} = 0+10+1 = <strong>11</strong></li><li>b) div p{} = 0+0+2 = <strong>2</strong></li><li>c) div#content .highlights{} = 100+10+1 = <strong>111</strong></li><li>d) div#content p{} = 100+0+2 = <strong>102</strong></li><li>e) div#content p.highlights{} = 100+10+2 = <strong>112</strong> ← legnagyobb</li></ul>',
+    expWrong:{
+      0:'p.highlights: 11 pont – jóval kisebb, mint az e) opció.',
+      1:'div p: csak 2 pont – a leggyengébb a listában.',
+      2:'div#content .highlights: 111 pont – majdnem olyan erős, de az e) opció 112-vel egy ponttal erősebb.',
+      3:'div#content p: 102 pont – erős, de az e) opció erősebb.'
+    }
+  },
+  {
+    type:'single',
+    q:'8. A képen három tárolóelemben elhelyeztünk egy-egy szövegrészt, de a tároló méretéhez képest több a szöveges tartalom.\nEzért a szöveg túlcsordul, ahogy a mintán a sárga és a zöld (azaz a két szélső) tárolóelem esetén láthatod.\n\nJelöld be, hogy a kék (középső) tárolóelemre melyik CSS beállítást alkalmaztuk, hogy görgethető legyen a szöveges tartalom?\n⚠️ A kérdést lásd az eredeti feladatlapban!',
+    opts:[
+      'float: left;',
+      'overflow: auto;',
+      'clear: both;',
+      'overflow: initial;',
+      'overflow: hidden;'
+    ],
+    correct:1,
+    exp:'A <strong>helyes válasz: b) overflow: auto;</strong> Az <code>overflow: auto</code> hatására ha a tartalom túlnyúlik az elemen, automatikusan görgetősáv jelenik meg. Ez teszi lehetővé, hogy a kék doboz tartalma görgethetővé váljon anélkül, hogy a szöveg kicsordulna.',
+    expWrong:{
+      0:'A <code>float: left</code> az elem elhelyezkedését változtatja, nem a tartalom kezelését.',
+      2:'A <code>clear: both</code> a float hatás törlésére szolgál, nem görgethetővé tételre.',
+      3:'Az <code>overflow: initial</code> alapértelmezettre állítja vissza a tulajdonságot (ami visible), így a szöveg kicsordul.',
+      4:'Az <code>overflow: hidden</code> elvágja a túlcsorduló tartalmat, de nem teszi görgethetővé.'
+    }
+  },
+  {
+    type:'single',
+    q:'9. Ha az adott számozatlan felsorolásra a mintán látható li elemkijelölőt kellene alkalmaznod, akkor vajon milyen hatással lenne a felsorolás elemeire a formázás?\n\nAz eredeti lista: Alma, Körte, Dinnye, Szilva (felülről lefelé)\n\nCSS:\nli {\n  list-style-type: none;\n  float: right;\n}',
+    opts:[
+      'AlmaKörteDinnyeSzilva (balra, egymás után)',
+      'SzilvaDinnyeKörteAlma (jobbra, megfordított sorrendben)',
+      'SzilvaDinnyeKörteAlma (balra)',
+      'AlmaKörteDinnyeSzilva (jobbra, eredeti sorrendben)'
+    ],
+    correct:1,
+    exp:'A <strong>helyes válasz: b) SzilvaDinnyeKörteAlma jobbra.</strong> A <code>float: right</code> hatására minden li elem jobbra úszik. Az első elem (Alma) jobbra megy, a következő (Körte) szintén jobbra megy de az Alma mellé kerül tőle balra, és így tovább. Végeredményben a sorrendük megfordul a jobb széltől balra haladva: SzilvaDinnyeKörteAlma – és a teljes blokk a jobb oldalon helyezkedik el.',
+    expWrong:{
+      0:'float:right esetén az elemek jobbra kerülnek, nem balra.',
+      2:'Az elemek jobbra kerülnek, nem balra, és a sorrend is megfordul.',
+      3:'A float:right fordított sorrendet eredményez (az első elem kerül a legjobbrabb).'
+    }
+  },
+  {
+    type:'multi',
+    q:'10. A cellák közötti távolságok beállításához melyik két CSS tulajdonságra és hozzá tartozó értékekre van szükség, a mintán látható eredmény eléréséhez?\n⚠️ A kérdést lásd az eredeti feladatlapban!',
+    opts:[
+      'padding: 0.25rem;',
+      'border-collapse: separate;',
+      'border-spacing: 0.25rem;',
+      'border-collapse: collapse;',
+      'margin: 0.25rem;'
+    ],
+    correct:[1,2],
+    exp:'A helyes válaszok: <strong>b) border-collapse: separate;</strong> és <strong>c) border-spacing: 0.25rem;</strong> A táblázat cellaközötti távolságot a <code>border-spacing</code> tulajdonsággal lehet beállítani, de ez csak akkor érvényesül, ha <code>border-collapse: separate</code> van megadva (az alapértelmezett érték). A <code>border-collapse: collapse</code> esetén a szegélyek összevonódnak és a border-spacing hatástalan.',
+    expWrong:{
+      0:'A <code>padding</code> a cella tartalom és szegélye közötti belső térközt állítja, nem a cellák közötti távolságot.',
+      3:'A <code>border-collapse: collapse</code> összevonja a szegélyeket, ekkor a border-spacing nem érvényesül.',
+      4:'A <code>margin</code> táblázatcellákra (<code>td</code>) nem alkalmazható a várt módon.'
+    }
+  },
+  {
+    type:'multi',
+    q:'11. A villanykörte vízszintesen középre lett igazítva. Mely tulajdonságokat állíthatták be az img elemre az alábbiak közül?\n⚠️ A kérdést lásd az eredeti feladatlapban!',
+    opts:[
+      'text-align: center;',
+      'text-align: justify;',
+      'vertical-align: center;',
+      'margin-left: auto;',
+      'display: block;',
+      'margin-right: auto;'
+    ],
+    correct:[3,4,5],
+    exp:'A helyes válaszok: <strong>d) margin-left: auto;</strong>, <strong>e) display: block;</strong> és <strong>f) margin-right: auto;</strong> Az img elem alapértelmezetten inline elem. Vízszintes középre igazításhoz: <code>display: block</code> szükséges (hogy a margin auto működjön), majd <code>margin-left: auto</code> és <code>margin-right: auto</code> egyenlő margót állít be mindkét oldalon, amitől az elem középre kerül.',
+    expWrong:{
+      0:'A <code>text-align: center</code> a szülő elemre alkalmazva középre igazítja az inline elemeket, de önmagában az img-re alkalmazva nem igazítja középre a képet.',
+      1:'A <code>text-align: justify</code> sorkizárt szövegigazítást állít – nem alkalmazható képek vízszintes igazítására.',
+      2:'A <code>vertical-align: center</code> érvénytelen – a vertical-align értékei: top, middle, bottom, baseline stb.'
+    }
+  },
+  {
+    type:'single',
+    q:'12. Egy általános tárolóelemnek (div) szeretnénk a papagájt háttérképként beállítani. Milyen értéket kell a background-size tulajdonságnak adni, hogy az alábbi eredményt kaptuk? A minta egy "fekvő" és egy "álló" elrendezésű div elemet mutat be.\n⚠️ A kérdést lásd az eredeti feladatlapban!',
+    opts:[
+      'contain',
+      'frame',
+      'cover',
+      'center'
+    ],
+    correct:0,
+    exp:'A <strong>helyes válasz: a) contain</strong>. A <code>background-size: contain</code> hatására a háttérkép a lehető legnagyobb méretű lesz úgy, hogy teljes egészében látható maradjon, és arányait megőrizze. Ha a div fekvő arányú, a kép szélességhez igazodik (alul és felül szürke csík). Ha a div álló arányú, a magassághoz igazodik (balra és jobbra szürke csík). Ez pontosan a mintán látható viselkedés.',
+    expWrong:{
+      1:'A <code>frame</code> érvénytelen érték a background-size tulajdonsághoz.',
+      2:'A <code>cover</code> a teljes területet lefedi a képpel, de a kép egyik dimenziója levágódhat – a mintán viszont a kép teljes egészében látható.',
+      3:'A <code>center</code> érvénytelen érték a background-size-hoz (a background-position vesz fel center értéket).'
+    }
+  },
+  {
+    type:'single',
+    q:'13. Hogyan lehet beállítani CSS segítségével a távolságot a cella tartalma és a szegélye között?\n⚠️ A kérdést lásd az eredeti feladatlapban!',
+    opts:[
+      'cell-spacing: 0.25rem;',
+      'margin: 0.25rem;',
+      'border-spacing: 0.25rem;',
+      'padding: 0.25rem;'
+    ],
+    correct:3,
+    exp:'A <strong>helyes válasz: d) padding: 0.25rem;</strong> A cella tartalma és szegélye közötti távolságot a <code>padding</code> (belső margó) tulajdonsággal lehet beállítani – ugyanúgy, mint bármely más HTML elemnél. A <code>border-spacing</code> a cellák egymástól való távolságát állítja (cellák közötti rés), nem a tartalomtól a szegélyig tartó távolságot.',
+    expWrong:{
+      0:'A <code>cell-spacing</code> érvénytelen CSS tulajdonság.',
+      1:'A <code>margin</code> cellákra nem alkalmazható a várt módon – a margó a cellán kívüli térközt jelenti, amit a táblázat összevon.',
+      2:'A <code>border-spacing</code> a cellák közötti távolságot (cellák egymástól való résit) állítja, nem a tartalom és szegély közötti belső teret.'
+    }
+  },
+  {
+    type:'multi',
+    q:'14. Jelöld be az igaz állításokat!\n\nHTML:\n&lt;ul&gt;\n  &lt;li&gt; szerszámok\n    &lt;ol&gt;\n      &lt;li&gt;kalapács&lt;/li&gt;\n      &lt;li&gt;csavarhúzó&lt;/li&gt;\n    &lt;/ol&gt;\n  &lt;/li&gt;\n&lt;/ul&gt;\n\nCSS:\nul { color: black; }\nul li { color: red; }',
+    opts:[
+      'A "csavarhúzó" szó fekete lesz',
+      'A "csavarhúzó" szó piros lesz',
+      'A "szerszámok" szó piros lesz',
+      'A "szerszámok" szó fekete lesz'
+    ],
+    correct:[1,2],
+    exp:'A helyes válaszok: <strong>b) A "csavarhúzó" szó piros lesz</strong> és <strong>c) A "szerszámok" szó piros lesz</strong>. Az <code>ul li</code> kijelölő minden li elemet piros színűre állít, amit az ul tartalmaz – beleértve a beágyazott ol-on belüli li elemeket is (mivel azok szintén "ul leszármazottjai"). Az <code>ul { color: black; }</code> kisebb specifikusságú (1 pont) mint az <code>ul li { color: red; }</code> (2 pont), ezért a piros felülírja a feketét.',
+    expWrong:{
+      0:'A "csavarhúzó" is piros lesz, mert az ul li { color: red } vonatkozik rá (az ul leszármazottja).',
+      3:'A "szerszámok" szintén piros lesz – az ul li kijelölő erre is vonatkozik.'
+    }
+  },
+  {
+    type:'single',
+    q:'15. Mekkora lesz a div elem alsó margója?\n\ndiv {\n  margin-bottom: 19px;\n  margin: 21px auto;\n}',
+    opts:['0px','21px','19px','auto'],
+    correct:1,
+    exp:'A <strong>helyes válasz: b) 21px</strong>. A CSS cascading (kaskád) szabálya alapján az ugyanolyan specifikusságú szabályok közül az utóbb megadott érvényesül. A <code>margin: 21px auto</code> rövidített tulajdonság, ami felülírja az összes margót: fent=21px, jobbra=auto, lent=21px, balra=auto. Mivel a <code>margin: 21px auto</code> a kódban utóbb szerepel, felülírja a korábbi <code>margin-bottom: 19px</code> beállítást.',
+    expWrong:{
+      0:'0px lenne, ha margin:0 lenne megadva – de margin:21px auto esetén 21px az összes oldal margója (kivéve az auto oldalak).',
+      2:'19px volt az első beállítás, de a <code>margin: 21px auto</code> utóbb felülírja.',
+      3:'Auto a bal és jobb margó értéke, nem az alsó.'
+    }
+  },
+  {
+    type:'single',
+    q:'16. Mi lesz az alábbi kód végeredménye, amennyiben a havas-taj.png és a CSS fájl, ahonnan a kódrészlet származik egy mappában található?\n\nbody {\n  background: lime;\n  background-image: url("havas-taj.png");\n  background: tomato;\n  background-size: cover;\n}',
+    opts:[
+      'Az oldal háttere lime színű lesz, de ezt eltakarja a havas-taj.png',
+      'Az oldal háttere tomato színű lesz, és nem lesz háttérkép.',
+      'Az oldal háttere tomato színű lesz, de ezt eltakarja a havas-taj.png',
+      'Az oldal háttere lime színű lesz, a kép nem lesz látható'
+    ],
+    correct:1,
+    exp:'A <strong>helyes válasz: b) Az oldal háttere tomato színű lesz, és nem lesz háttérkép.</strong> A <code>background</code> rövidített tulajdonság (shorthand) az összes háttér-al-tulajdonságot egyszerre állítja be, beleértve a <code>background-image</code>-t is (alapértelmezetten none-ra). Mivel a <code>background: tomato</code> a 3. sorban felülírja a 2. sorban beállított <code>background-image: url("havas-taj.png")</code>-t (visszaállítja none-ra), így a 4. sorban lévő <code>background-size: cover</code> ugyan érvényes, de képre nincs mit méretezni.',
+    expWrong:{
+      0:'A lime háttér a 3. sorban szereplő background:tomato miatt felülíródik.',
+      2:'A background:tomato shorthand visszaállítja a background-image-t none-ra, ezért nem jelenik meg a háttérkép.',
+      3:'A lime háttér felülíródik a background:tomato által.'
+    }
+  },
+  {
+    type:'multi',
+    q:'17. Mely formázások érvényesülnek, ha tudjuk, hogy még nem tekintettük meg soha a linket, és a kurzor éppen a "Bing" szöveg felett áll, de nem nyomtuk le az egér gombját!\n\n&lt;a href="http://bing.com"&gt;Bing kereső&lt;/a&gt;\n\nCSS:\na { color: #ffb4b4; }\na:link { color: #ffe5e5; text-decoration: underline; }\na:visited { color: rgb(187, 181, 255); font-weight: normal; }\na:active { color: #ff4d00; font-variant: small-caps; }\na:hover { color: aquamarine; font-weight: bold; }',
+    opts:[
+      'A link szövege kiskapitális.',
+      'A link félkövér.',
+      'A link normál vastagságú.',
+      'A link színe aquamarine.',
+      'A link színe #ffb4b4.',
+      'A link aláhúzott.',
+      'A link színe #ffe5e5.'
+    ],
+    correct:[1,3,5],
+    exp:'A helyes válaszok: <strong>b) félkövér</strong>, <strong>d) aquamarine színű</strong>, <strong>f) aláhúzott</strong>. Az állapotok: a link még nem látogatott (<code>a:link</code> aktív) és a kurzor felette áll (<code>a:hover</code> aktív). A LVHA szabály szerint a hover felülírja a linket. <ul style="margin-top:6px;padding-left:18px"><li><code>a:link</code>: color:#ffe5e5, text-decoration:underline</li><li><code>a:hover</code>: color:aquamarine (felülírja #ffe5e5-öt), font-weight:bold</li></ul> Végeredmény: aquamarine szín, aláhúzott, félkövér.',
+    expWrong:{
+      0:'A kiskapitális (small-caps) az a:active-hoz tartozik – az egér nincs lenyomva, ezért nem aktív.',
+      2:'A normál vastagság az a:visited-hoz tartozik, de ez a link még nem látogatott.',
+      4:'A #ffb4b4 az általános a{} szabályból jön, de az a:link (nagyobb specifikusság) #ffe5e5-re felülírja, majd az a:hover aquamarine-ra.',
+      6:'A #ffe5e5 az a:link színe, de az a:hover felülírja aquamarine-ra.'
+    }
+  },
+  {
+    type:'fill',
+    q:'18. A következő linken találsz három képet. A három kép részben fedi egymást.\n\nA kérdés az, hogy melyik CSS tulajdonsággal tudod beállítani, hogy a pávatoll kerüljön legfelülre és mi az ehhez szükséges legkisebb érték?\n\nA CSS tulajdonság neve: ___\nA tulajdonsághoz tartozó, a célt megvalósító legkisebb érték (egész szám): ___\n⚠️ A kérdést lásd az eredeti feladatlapban!',
+    blanks:['CSS tulajdonság neve:','Legkisebb egész szám érték:'],
+    correctFill:['z-index','1'],
+    exp:'A helyes válaszok: <strong>z-index</strong> és <strong>1</strong>. A <code>z-index</code> tulajdonság szabályozza az elemek "mélységi" sorrendjét – a nagyobb értékű elem kerül felülre. Az elemek alapértelmezett z-index értéke <code>auto</code> (0-ként viselkedik), ezért már a <code>z-index: 1</code> is elegendő ahhoz, hogy a pávatoll a többi kép fölé kerüljön. (A z-index csak position:relative/absolute/fixed/sticky elemeken hat.)'
+  }
+];
+
+var scoreOk = 0, scoreErr = 0, answered = 0;
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function updateScore() {
+  document.getElementById('scoreOk').textContent = '✔ Helyes: ' + scoreOk;
+  document.getElementById('scoreErr').textContent = '✘ Helytelen: ' + scoreErr;
+  document.getElementById('scoreTot').textContent = 'Megválaszolt: ' + answered + ' / ' + QS.length;
+  document.getElementById('progBar').style.width = Math.round(answered / QS.length * 100) + '%';
+  if (answered === QS.length) {
+    setTimeout(showResult, 400);
+  }
+}
+
+function showResult() {
+  document.getElementById('resultDiv').style.display = 'block';
+  document.getElementById('finalScore').textContent = scoreOk + '/' + QS.length;
+  var pct = Math.round(scoreOk / QS.length * 100);
+  var msg = '';
+  if (pct === 100) { msg = 'Tökéletes eredmény! Gratulálunk!'; }
+  else if (pct >= 80) { msg = 'Remek teljesítmény! Csak így tovább!'; }
+  else if (pct >= 60) { msg = 'Jó munka! Még van hova fejlődni.'; }
+  else { msg = 'Érdemes még gyakorolni. Próbáld újra!'; }
+  document.getElementById('finalMsg').textContent = msg;
+  document.getElementById('resultDiv').scrollIntoView({behavior:'smooth'});
+}
+
+function restart() {
+  scoreOk = 0; scoreErr = 0; answered = 0;
+  multiSel = {};
+  updateScore();
+  document.getElementById('resultDiv').style.display = 'none';
+  render();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function render() {
+  var html = '';
+  for (var i = 0; i < QS.length; i++) {
+    var q = QS[i];
+    var qlines = q.q.split('\n');
+    var imgNoteShown = false;
+    var qtextLines = [];
+    for (var li = 0; li < qlines.length; li++) {
+      if (qlines[li].indexOf('⚠️') !== -1) { imgNoteShown = true; }
+      else { qtextLines.push(qlines[li]); }
+    }
+    var qtext = qtextLines.join('\n');
+
+    html += '<div class="card" id="card' + i + '">';
+    html += '<div class="qnum">' + (i+1) + '</div>';
+    html += '<div class="qtext">' + qtext.replace(/\n/g,'<br>') + '</div>';
+    if (imgNoteShown) {
+      html += '<div class="img-note">📄 A kérdést lásd az eredeti feladatlapban!</div>';
+    }
+    if (q.code) {
+      html += '<div class="qcode">' + escHtml(q.code) + '</div>';
+    }
+
+    if (q.type === 'single') {
+      for (var j = 0; j < q.opts.length; j++) {
+        var lbl = String.fromCharCode(97+j) + ') ';
+        html += '<button class="opt" id="opt' + i + '_' + j + '" onclick="pickSingle(' + i + ',' + j + ')">' + lbl + q.opts[j] + '</button>';
+      }
+    } else if (q.type === 'multi') {
+      html += '<p style="font-size:.85rem;color:#555;margin-bottom:8px;">Több helyes válasz is lehetséges. Jelöld be az összes helyeset, majd kattints az Ellenőrzés gombra!</p>';
+      for (var j = 0; j < q.opts.length; j++) {
+        var lbl = String.fromCharCode(97+j) + ') ';
+        html += '<button class="opt" id="opt' + i + '_' + j + '" onclick="toggleMulti(' + i + ',' + j + ')">' + lbl + q.opts[j] + '</button>';
+      }
+      html += '<button class="chk-btn" id="chk' + i + '" onclick="checkMulti(' + i + ')">Ellenőrzés</button>';
+    } else if (q.type === 'fill') {
+      for (var j = 0; j < q.blanks.length; j++) {
+        html += '<label style="display:block;font-size:.9rem;margin-bottom:4px;font-weight:500">' + q.blanks[j] + '</label>';
+        html += '<input class="fill-inp" type="text" id="fill' + i + '_' + j + '" placeholder="">';
+      }
+      html += '<button class="chk-btn" id="chk' + i + '" onclick="checkFill(' + i + ')">Ellenőrzés</button>';
+    }
+
+    html += '<div class="exp-box" id="exp' + i + '"></div>';
+    html += '</div>';
+  }
+  document.getElementById('qlist').innerHTML = html;
+}
+
+function showExp(i, correct) {
+  var q = QS[i];
+  var html = '';
+  if (correct) {
+    html += '<span class="exp-ok">✔ Helyes válasz!</span><br>';
+  } else {
+    html += '<span class="exp-err">✘ Helytelen válasz!</span><br>';
+  }
+  html += q.exp;
+  if (q.expWrong && Object.keys(q.expWrong).length > 0) {
+    html += '<br><br><strong>Miért helytelenek a többi válaszok?</strong><ul style="margin-top:6px;padding-left:18px">';
+    for (var k in q.expWrong) {
+      var idx = parseInt(k);
+      var lbl = String.fromCharCode(97+idx) + ') ' + q.opts[idx];
+      html += '<li><em>' + lbl + '</em> – ' + q.expWrong[k] + '</li>';
+    }
+    html += '</ul>';
+  }
+  var expEl = document.getElementById('exp' + i);
+  expEl.innerHTML = html;
+  expEl.classList.add('show');
+}
+
+function pickSingle(i, j) {
+  var q = QS[i];
+  for (var k = 0; k < q.opts.length; k++) {
+    var btn = document.getElementById('opt' + i + '_' + k);
+    btn.disabled = true;
+    if (k === q.correct) { btn.classList.add('correct'); }
+    else if (k === j && j !== q.correct) { btn.classList.add('wrong'); }
+  }
+  var isCorrect = (j === q.correct);
+  if (isCorrect) { scoreOk++; } else { scoreErr++; }
+  answered++;
+  showExp(i, isCorrect);
+  updateScore();
+}
+
+var multiSel = {};
+function toggleMulti(i, j) {
+  if (!multiSel[i]) { multiSel[i] = {}; }
+  var btn = document.getElementById('opt' + i + '_' + j);
+  if (multiSel[i][j]) {
+    delete multiSel[i][j];
+    btn.style.background = '';
+    btn.style.borderColor = '';
+    btn.style.color = '';
+    btn.style.fontWeight = '';
+  } else {
+    multiSel[i][j] = true;
+    btn.style.background = '#e8eeff';
+    btn.style.borderColor = '#3a6fd8';
+    btn.style.color = '#0f1e3d';
+    btn.style.fontWeight = '600';
+  }
+}
+
+function checkMulti(i) {
+  var q = QS[i];
+  var sel = multiSel[i] || {};
+  var selArr = [];
+  for (var k in sel) { selArr.push(parseInt(k)); }
+  selArr.sort();
+  var corrArr = q.correct.slice().sort();
+  var isCorrect = (JSON.stringify(selArr) === JSON.stringify(corrArr));
+  for (var k = 0; k < q.opts.length; k++) {
+    var btn = document.getElementById('opt' + i + '_' + k);
+    btn.disabled = true;
+    btn.style.background = '';
+    btn.style.borderColor = '';
+    btn.style.color = '';
+    btn.style.fontWeight = '';
+    if (corrArr.indexOf(k) !== -1) { btn.classList.add('correct'); }
+    else if (sel[k]) { btn.classList.add('wrong'); }
+  }
+  document.getElementById('chk' + i).disabled = true;
+  if (isCorrect) { scoreOk++; } else { scoreErr++; }
+  answered++;
+  showExp(i, isCorrect);
+  updateScore();
+}
+
+function checkFill(i) {
+  var q = QS[i];
+  var allCorrect = true;
+  for (var j = 0; j < q.blanks.length; j++) {
+    var inp = document.getElementById('fill' + i + '_' + j);
+    var val = inp.value.trim().toLowerCase();
+    var corr = q.correctFill[j].toLowerCase();
+    inp.disabled = true;
+    if (val === corr) {
+      inp.classList.add('correct');
+    } else {
+      inp.classList.add('wrong');
+      allCorrect = false;
+    }
+  }
+  document.getElementById('chk' + i).disabled = true;
+  if (allCorrect) { scoreOk++; } else { scoreErr++; }
+  answered++;
+  showExp(i, allCorrect);
+  updateScore();
+}
+
+render();
+updateScore();
+</script>
+</body>
+</html>
